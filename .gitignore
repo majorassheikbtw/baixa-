@@ -5,3 +5,4 @@ dist/
 .update/
 build/
 build_log.txt
+release_log.txt
