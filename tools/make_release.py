@@ -35,16 +35,22 @@ def main():
     ap.add_argument("--notes", default="", help="o que mudou (aparece no aviso de atualização)")
     ap.add_argument("--out", default=str(ROOT / "dist"), help="pasta de saída (padrão: dist)")
     ap.add_argument("--url", default="", help="URL absoluta do zip (padrão: relativa ao latest.json)")
+    ap.add_argument("--no-bump", action="store_true",
+                    help="empacota a versão que já está em core/version.py (usado pelo build do instalador)")
     a = ap.parse_args()
 
     if not re.fullmatch(r"\d+(\.\d+){1,3}", a.version):
         sys.exit("Versão inválida. Use algo como 1.1.0")
     src = VERSION_FILE.read_text(encoding="utf-8")
     cur = re.search(r'VERSION\s*=\s*"([^"]+)"', src).group(1)
-    if vtuple(a.version) <= vtuple(cur):
+    if a.no_bump:
+        if vtuple(a.version) != vtuple(cur):
+            sys.exit(f"--no-bump: a versão pedida ({a.version}) é diferente da atual ({cur}).")
+    elif vtuple(a.version) <= vtuple(cur):
         sys.exit(f"A versão nova ({a.version}) precisa ser maior que a atual ({cur}).")
-    VERSION_FILE.write_text(re.sub(r'VERSION\s*=\s*"[^"]+"', f'VERSION = "{a.version}"', src, count=1),
-                            encoding="utf-8")
+    else:
+        VERSION_FILE.write_text(re.sub(r'VERSION\s*=\s*"[^"]+"', f'VERSION = "{a.version}"', src, count=1),
+                                encoding="utf-8")
 
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

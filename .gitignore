@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 dist/
 .update/
+build/
+build_log.txt
