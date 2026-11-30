@@ -7,12 +7,7 @@ import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT))
-
-# Versão instalada: ffmpeg/ffprobe/deno vêm na pasta bin ao lado de app\ (precisa vir antes de importar o core)
-_BUNDLE_BIN = ROOT.parent / "bin"
-if (_BUNDLE_BIN / "ffmpeg.exe").exists():
-    os.environ["PATH"] = str(_BUNDLE_BIN) + os.pathsep + os.environ.get("PATH", "")
+sys.path.insert(0, str(ROOT))  # core/__init__.py põe a pasta bin do pacote no PATH
 
 import webview  # noqa: E402
 
