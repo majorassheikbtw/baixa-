@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baixaí</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b7bff"/><stop offset=".55" stop-color="#c86bff"/><stop offset="1" stop-color="#ff6fae"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M16 8v11m0 0-4.5-4.5M16 19l4.5-4.5M10 24h12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-txt">
+        <h1>Baixaí</h1>
+        <span>vídeos, áudios e imagens de qualquer lugar</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="btnFolder" title="Abrir a pasta de downloads"><i data-ic="folder"></i><span>Pasta</span></button>
+      <button class="btn ghost" id="btnSettings" title="Configurações"><i data-ic="sliders"></i><span>Configurações</span></button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="composer" id="composer">
+      <div class="upd-banner" id="updBanner" hidden></div>
+      <div class="card">
+        <div class="section-title"><span class="step">1</span>Plataforma<span class="hint" id="detectHint">detecto sozinho quando você cola o link</span></div>
+        <div class="platforms" id="platforms"></div>
+        <div class="pf-note" id="pfNote" hidden></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span class="step">2</span>Link</div>
+        <div class="url-row">
+          <label class="url-input">
+            <span class="url-icon" id="urlIcon"><i data-ic="link"></i></span>
+            <input id="url" placeholder="Cole o link aqui (Ctrl+V)…" spellcheck="false" autocomplete="off">
+            <button class="icon-btn" id="btnClear" title="Limpar" hidden><i data-ic="x"></i></button>
+            <button class="btn subtle" id="btnPaste" title="Colar da área de transferência"><i data-ic="clipboard"></i>Colar</button>
+          </label>
+          <button class="btn primary" id="btnAnalyze"><i data-ic="search"></i>Analisar</button>
+        </div>
+        <div class="preview empty" id="preview"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span class="step">3</span>O que baixar</div>
+        <div class="tabs" id="modeTabs">
+          <button class="tab" data-mode="video"><i data-ic="film"></i>Vídeo</button>
+          <button class="tab" data-mode="audio"><i data-ic="music"></i>Áudio</button>
+          <button class="tab" data-mode="image"><i data-ic="image"></i>Imagem</button>
+        </div>
+
+        <div class="panel" data-panel="video">
+          <div class="field">
+            <div class="field-label">Formato</div>
+            <div class="seg" id="vfmt"></div>
+          </div>
+          <div class="field">
+            <div class="field-label">Qualidade <span class="hint" id="qualHint"></span></div>
+            <div class="seg" id="quality"></div>
+          </div>
+          <div class="trow" id="compatRow">
+            <div class="txt"><b>Compatível com tudo (H.264 + AAC)</b><span>Abre em qualquer lugar: WhatsApp, Premiere, Vegas, CapCut. Se precisar, converto na GPU.</span></div>
+            <button class="switch" id="compat" role="switch"></button>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="audio">
+          <div class="field">
+            <div class="field-label">Formato</div>
+            <div class="seg" id="afmt"></div>
+          </div>
+          <div class="field" id="abrField">
+            <div class="field-label">Qualidade do áudio</div>
+            <div class="seg" id="abr"></div>
+          </div>
+          <div class="trow">
+            <div class="txt"><b>Capa e metadados</b><span>Coloca título, artista e a miniatura como capa do arquivo (MP3, M4A, FLAC, OPUS, OGG).</span></div>
+            <button class="switch" id="meta" role="switch"></button>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="image">
+          <div class="field">
+            <div class="field-label">De onde</div>
+            <div class="seg" id="isrc"></div>
+          </div>
+          <div class="gallery" id="gallery" hidden></div>
+          <div class="field">
+            <div class="field-label">Salvar como</div>
+            <div class="seg" id="ifmt"></div>
+          </div>
+        </div>
+
+        <div class="extras" id="extras">
+          <div class="trow" id="trimRow">
+            <div class="txt"><b><i data-ic="scissors"></i>Cortar um trecho</b><span>Baixa só a parte que você quer. Use mm:ss ou hh:mm:ss.</span></div>
+            <div class="trim-inputs" id="trimInputs" hidden>
+              <input id="tStart" placeholder="início 0:00" spellcheck="false">
+              <span class="dash">→</span>
+              <input id="tEnd" placeholder="fim" spellcheck="false">
+            </div>
+            <button class="switch" id="trim" role="switch"></button>
+          </div>
+          <div class="trow" id="plRow" hidden>
+            <div class="txt"><b><i data-ic="list"></i>Baixar a playlist inteira</b><span id="plText">O link faz parte de uma playlist.</span></div>
+            <button class="switch" id="playlist" role="switch"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dlbar">
+        <div class="sum">
+          <b id="sumTitle">MP4 · Melhor qualidade</b>
+          <span id="sumPath" title="Pasta de destino"></span>
+        </div>
+        <button class="btn big" id="btnDownload"><i data-ic="download"></i><span id="dlText">Baixar</span></button>
+      </div>
+    </section>
+
+    <aside class="queue">
+      <div class="queue-head">
+        <h2>Downloads <span class="badge" id="activeBadge" hidden>0</span></h2>
+        <button class="btn ghost sm" id="btnClearDone" title="Remover concluídos da lista"><i data-ic="trash"></i>Limpar</button>
+      </div>
+      <div class="queue-list" id="queue"></div>
+      <div class="queue-empty" id="queueEmpty">
+        <div class="qe-icon"><i data-ic="download"></i></div>
+        <b>Nada na fila ainda</b>
+        <span>Cole um link, escolha o formato e clique em Baixar. Dá pra colocar vários ao mesmo tempo.</span>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal-back" id="settingsModal" hidden>
+  <div class="modal" role="dialog" aria-label="Configurações">
+    <div class="modal-head">
+      <h3>Configurações</h3>
+      <button class="icon-btn" data-close><i data-ic="x"></i></button>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Pasta de destino</div>
+      <div class="set-row">
+        <input id="sOutDir" readonly>
+        <button class="btn sm" id="sChooseDir">Alterar</button>
+        <button class="btn ghost sm" id="sOpenDir"><i data-ic="folder"></i></button>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Nome dos arquivos</div>
+      <select id="sName">
+        <option value="title">Título do vídeo</option>
+        <option value="title_id">Título [ID]</option>
+        <option value="uploader_title">Canal - Título</option>
+      </select>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Login via cookies <span class="hint">para Instagram, posts privados/+18 e quando o YouTube pedir "confirme que não é um robô"</span></div>
+      <div class="set-row">
+        <select id="sBrowser">
+          <option value="">Não usar cookies</option>
+          <option value="firefox">Firefox (recomendado)</option>
+          <option value="edge">Microsoft Edge</option>
+          <option value="chrome">Google Chrome</option>
+          <option value="brave">Brave</option>
+          <option value="opera">Opera / Opera GX</option>
+          <option value="vivaldi">Vivaldi</option>
+        </select>
+      </div>
+      <div class="set-row">
+        <input id="sCookieFile" readonly placeholder="…ou um arquivo cookies.txt">
+        <button class="btn sm" id="sChooseCookie">Escolher</button>
+        <button class="btn ghost sm" id="sClearCookie" title="Remover"><i data-ic="x"></i></button>
+      </div>
+      <p class="set-help">Os cookies são lidos do navegador onde você já está logado. Chrome e Edge às vezes bloqueiam a leitura com o navegador aberto — se der erro, feche-o, use o Firefox, ou exporte um <code>cookies.txt</code> com a extensão "Get cookies.txt LOCALLY".</p>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Desempenho</div>
+      <div class="trow">
+        <div class="txt"><b>Converter vídeo na GPU (NVENC)</b><span id="sGpuStatus">verificando placa de vídeo…</span></div>
+        <button class="switch" id="sGpu" role="switch"></button>
+      </div>
+      <div class="set-row">
+        <span class="set-inline">Downloads ao mesmo tempo</span>
+        <select id="sParallel" class="narrow">
+          <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+        </select>
+        <span class="hint">vale ao reabrir o programa</span>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Atualizações do Baixaí</div>
+      <div class="set-row">
+        <span class="chip">versão <b id="sVersion">–</b></span>
+        <span class="set-inline" id="sUpdStatus"></span>
+      </div>
+      <div class="trow">
+        <div class="txt"><b>Procurar atualização ao abrir</b><span>Avisa quando sair uma versão nova. Você escolhe quando instalar.</span></div>
+        <button class="switch" id="sAutoUpd" role="switch"></button>
+      </div>
+      <button class="btn sm" id="sCheckUpd"><i data-ic="refresh"></i>Procurar agora</button>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Motores de download</div>
+      <div class="tools" id="sTools"></div>
+      <p class="set-help">Os sites mudam o tempo todo. Se algo parar de funcionar, atualize aqui e reabra o Baixaí.</p>
+      <button class="btn primary sm" id="sUpdate"><i data-ic="refresh"></i>Atualizar yt-dlp e gallery-dl</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
