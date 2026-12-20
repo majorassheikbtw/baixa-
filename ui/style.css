@@ -365,6 +365,10 @@ select.narrow { width: 70px; }
 .tools { display: flex; gap: 8px; flex-wrap: wrap; }
 .tools .chip b { color: var(--text); font-weight: 650; }
 .set-group > .btn { align-self: flex-start; }
+.yt-acct { display: flex; gap: 8px; align-items: center; min-height: 32px; flex-wrap: wrap; }
+.yt-acct .grow { flex: 1; }
+.yt-acct .chip b { color: var(--text); font-weight: 650; }
+.btn .brand { width: 15px; height: 15px; fill: currentColor; flex: none; }
 .spin { animation: rot 1s linear infinite; }
 @keyframes rot { to { transform: rotate(360deg); } }
 

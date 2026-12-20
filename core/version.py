@@ -4,7 +4,7 @@ Para publicar uma versão nova, use:  python tools/make_release.py 1.1.0 --notes
 (o script atualiza o VERSION abaixo sozinho).
 """
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 # Endereço do manifesto latest.json, publicado em cada release do GitHub.
 # Vazio = o app não procura atualizações.

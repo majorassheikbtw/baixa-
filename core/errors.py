@@ -1,10 +1,10 @@
 """Traduz erros do yt-dlp / gallery-dl para mensagens claras em português."""
 import re
 
-# (padrão, mensagem, dica) — dica: 'cookies' | 'image' | 'update' | ''
+# (padrão, mensagem, dica) — dica: 'youtube' | 'cookies' | 'image' | 'update' | ''
 RULES = [
-    (r"confirm you.?re not a bot|Sign in to confirm",
-     "O YouTube pediu verificação de login.", "cookies"),
+    (r"confirm you.?re not a bot|Sign in to confirm|cookies are no longer valid",
+     "O YouTube pediu login para confirmar que você não é um robô.", "youtube"),
     (r"no video could be found in this tweet|There'?s no video in this post|No video formats found|"
      r"This post does not contain a video|only images|No video could be found",
      "Esse post não tem vídeo — parece ter só imagens. Use a aba Imagem.", "image"),

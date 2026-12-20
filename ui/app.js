@@ -303,7 +303,8 @@ function renderPreview() {
   if (!info.ok) {
     box.className = 'preview error';
     const acts = [];
-    if (info.hint === 'cookies') acts.push('<button class="btn sm" data-open-settings>' + icon('cookie') + 'Configurar cookies</button>');
+    if (wantsYtLogin(info, curUrl())) acts.push('<button class="btn primary sm" data-yt-login>' + brandIcon('youtube') + (yt.st.logged ? 'Entrar de novo no YouTube' : 'Entrar no YouTube') + '</button>');
+    else if (info.hint === 'cookies') acts.push('<button class="btn sm" data-open-settings>' + icon('cookie') + 'Configurar cookies</button>');
     if (info.hint === 'update') acts.push('<button class="btn sm" data-open-settings>' + icon('refresh') + 'Atualizar motores</button>');
     if (info.hint === 'image' && state.mode !== 'image') acts.push('<button class="btn sm" data-goto-image>' + icon('image') + 'Ir para Imagem</button>');
     acts.push('<button class="btn ghost sm" data-reanalyze>' + icon('refresh') + 'Tentar de novo</button>');
@@ -555,7 +556,8 @@ function updateJobEl(el, j) {
     if (err.dataset.key !== key) {
       err.dataset.key = key;
       const links = [];
-      if (j.error.hint === 'cookies') links.push('<a data-open-settings>Configurar cookies</a>');
+      if (wantsYtLogin(j.error, j.url)) links.push('<a data-yt-login>Entrar no YouTube e tentar de novo</a>');
+      else if (j.error.hint === 'cookies') links.push('<a data-open-settings>Configurar cookies</a>');
       if (j.error.hint === 'update') links.push('<a data-open-settings>Atualizar motores</a>');
       if (j.error.hint === 'image') links.push('<a data-act="as-image">Baixar como imagem</a>');
       err.innerHTML = `${esc(j.error.message)}${links.length ? '<br>' + links.join('') : ''}${j.error.raw && j.error.raw !== j.error.message ? `<span class="raw">${esc(j.error.raw)}</span>` : ''}`;
@@ -616,14 +618,80 @@ async function onJobClick(e, id) {
       if (act === 'as-image') { setMode('image'); state.isrc = 'post'; }
       analyze(true);
       toast('Link de volta no campo — confira as opções e baixe.');
-    } else {
-      const opts = { ...req.opts };
-      if (act === 'as-image') { opts.mode = 'image'; opts.isrc = 'post'; }
-      const r = await api().start_download(req.url, opts);
-      if (r.ok) { jobReqs[r.id] = { url: req.url, opts }; if (jobThumbs[id]) jobThumbs[r.id] = jobThumbs[id]; await api().remove_job(id); }
-    }
+    } else await retryJob(id);
   }
   refreshJobs();
+}
+
+async function retryJob(id) {
+  const req = jobReqs[id];
+  if (!req) return false;
+  const opts = { ...req.opts };
+  const r = await api().start_download(req.url, opts);
+  if (r.ok) { jobReqs[r.id] = { url: req.url, opts }; if (jobThumbs[id]) jobThumbs[r.id] = jobThumbs[id]; await api().remove_job(id); }
+  return r.ok;
+}
+
+/* ------------------------------------------------------- conta do YouTube */
+const yt = { st: { logged: false }, timer: null };
+
+function isYoutubeUrl(u) { return detectPlatform(u || '') === 'youtube'; }
+// erro que se resolve entrando no YouTube: o "não é um robô" e, no YouTube, o "exige login" (+18 etc.)
+function wantsYtLogin(err, url) { return !!err && (err.hint === 'youtube' || (err.hint === 'cookies' && isYoutubeUrl(url))); }
+
+function renderYt() {
+  const box = $('#sYt');
+  if (!box) return;
+  const s = yt.st;
+  const waiting = s.login === 'waiting';
+  if (s.logged) {
+    const since = s.since ? new Date(s.since * 1000).toLocaleDateString('pt-BR') : '';
+    box.innerHTML = `<span class="chip ok">${icon('check')}Conectado${s.account ? ' como <b>' + esc(s.account) + '</b>' : ''}</span>
+      ${since ? `<span class="hint">desde ${esc(since)}</span>` : ''}
+      <span class="grow"></span>
+      <button class="btn ghost sm" data-yt-login ${waiting ? 'disabled' : ''}>${icon('refresh')}Entrar de novo</button>
+      <button class="btn ghost sm" data-yt-logout>Sair</button>`;
+  } else {
+    box.innerHTML = `<span class="chip">Não conectado</span><span class="grow"></span>
+      <button class="btn primary sm" data-yt-login ${waiting ? 'disabled' : ''}>${waiting ? icon('refresh', 'spin') + 'Esperando o login…' : brandIcon('youtube') + 'Entrar no YouTube'}</button>`;
+  }
+}
+
+async function refreshYt() {
+  try { yt.st = await api().youtube_status(); } catch { /* janela fechando */ }
+  renderYt();
+  return yt.st;
+}
+
+async function ytLogin() {
+  const r = await api().youtube_login();
+  yt.st = r; renderYt();
+  if (!r.ok) { toast(r.message || 'Não consegui abrir o login.', 'err', 5000); return; }
+  toast('Entre na sua conta do Google na janela que abriu. Ela fecha sozinha quando terminar.', '', 6000);
+  clearInterval(yt.timer);
+  yt.timer = setInterval(async () => {
+    const st = await refreshYt();
+    if (st.login === 'waiting') return;
+    clearInterval(yt.timer);
+    if (st.login === 'done') { toast(st.message || 'YouTube conectado.', 'ok', 4500); afterYtLogin(); }
+    else if (st.login === 'error') toast(st.message || 'O login não deu certo.', 'err', 6000);
+  }, 1000);
+}
+
+// depois do login: refaz a prévia e tenta de novo os downloads que falharam por falta de login
+async function afterYtLogin() {
+  if (state.info && !state.info.ok && wantsYtLogin(state.info, curUrl())) analyze(true);
+  const failed = (window.__jobs || []).filter((j) => j.status === 'error' && wantsYtLogin(j.error, j.url) && jobReqs[j.id]);
+  let n = 0;
+  for (const j of failed) if (await retryJob(j.id)) n++;
+  if (n) toast(`Tentando de novo ${n} download${n > 1 ? 's' : ''} que tinha${n > 1 ? 'm' : ''} falhado.`, 'ok');
+  refreshJobs();
+}
+
+async function ytLogout() {
+  yt.st = await api().youtube_logout();
+  renderYt();
+  toast('Você saiu da conta do YouTube neste PC.');
 }
 
 /* ---------------------------------------------------------- configurações */
@@ -635,6 +703,8 @@ function openSettings() {
   $('#sCookieFile').value = s.cookies_file || '';
   $('#sParallel').value = String(s.max_parallel || 3);
   setSwitch('sGpu', s.use_gpu !== false);
+  renderYt();
+  refreshYt();
   $('#settingsModal').hidden = false;
   api().gpu_status().then((g) => {
     $('#sGpuStatus').textContent = g.nvenc ? 'NVENC disponível — conversões de 4K levam segundos.' : 'NVENC não encontrado — uso a CPU (libx264).';
@@ -804,6 +874,9 @@ function bind() {
   // ações genéricas
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-open-settings]')) { e.preventDefault(); openSettings(); }
+    const yl = e.target.closest('[data-yt-login]');
+    if (yl && !yl.disabled) { e.preventDefault(); e.stopPropagation(); ytLogin(); }
+    if (e.target.closest('[data-yt-logout]')) { e.preventDefault(); ytLogout(); }
     if (e.target.closest('[data-reanalyze]')) analyze(true);
     if (e.target.closest('[data-goto-image]')) { state.isrc = 'post'; setMode('image'); applyModeAvailability(); }
   });
@@ -872,6 +945,7 @@ async function init() {
     meta: st.settings.last.meta !== false,
   });
   renderTools(st.tools);
+  refreshYt();
   $('#sVersion').textContent = st.version;
   setSwitch('sAutoUpd', st.settings.auto_update !== false);
   if (st.settings.auto_update !== false) setTimeout(() => checkUpdate(false), 2500);

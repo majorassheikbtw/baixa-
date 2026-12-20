@@ -5,8 +5,18 @@ import sys
 
 import yt_dlp
 
-from . import media
+from . import media, ytlogin
 from .errors import translate
+
+
+class YDL(yt_dlp.YoutubeDL):
+    """YoutubeDL que, ao fechar, apaga a cópia temporária dos cookies do login do YouTube."""
+
+    def close(self):
+        try:
+            super().close()
+        finally:
+            ytlogin.release(self.params.get("cookiefile"))
 
 
 class QuietLogger:
@@ -49,6 +59,10 @@ def common_opts(settings: dict) -> dict:
         opts["cookiefile"] = cfile
     elif browser:
         opts["cookiesfrombrowser"] = (browser,)
+    # login do YouTube feito dentro do app: cópia temporária (junto com o cookies.txt do usuário, se houver)
+    yt = ytlogin.run_cookiefile(cfile)
+    if yt:
+        opts["cookiefile"] = yt
     return opts
 
 
@@ -160,7 +174,7 @@ def analyze(url: str, settings: dict) -> dict:
         "logger": logger,
     })
     try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
+        with YDL(opts) as ydl:
             info = ydl.extract_info(url, download=False)
             info = ydl.sanitize_info(info)
     except Exception as e:  # noqa: BLE001

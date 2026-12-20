@@ -16,7 +16,7 @@ from yt_dlp.postprocessor import PostProcessor
 from yt_dlp.utils import download_range_func
 
 from . import media, spotify
-from .analyze import QuietLogger, common_opts, gallery_cookie_args
+from .analyze import YDL, QuietLogger, common_opts, gallery_cookie_args
 from .errors import translate
 from .settings import APP_DIR, HISTORY_FILE
 
@@ -353,7 +353,7 @@ class JobManager:
             ydl_opts["postprocessors"] = pps
 
         job.stage = "Lendo o link…"
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        with YDL(ydl_opts) as ydl:
             ydl.add_post_processor(BaixaiCapturePP(job), when="before_dl")
             ydl.download([job.url])
 
@@ -525,7 +525,7 @@ class JobManager:
             opts = common_opts(s)
             opts.update({"skip_download": True, "logger": QuietLogger()})
             opts.update(extra)
-            return yt_dlp.YoutubeDL(opts)
+            return YDL(opts)
 
         cands = spotify.search_candidates(track, factory)
         if not cands:
@@ -555,7 +555,7 @@ class JobManager:
             if strict:
                 ydl_opts["match_filter"] = spotify.duration_filter(track.get("duration") or 0)
             try:
-                with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                with YDL(ydl_opts) as ydl:
                     ydl.add_post_processor(BaixaiCapturePP(job), when="before_dl")
                     ydl.download([url])
             except Exception:  # noqa: BLE001
@@ -577,7 +577,7 @@ class JobManager:
             job.stage = "Lendo o link…"
             opts = common_opts(s)
             opts.update({"skip_download": True, "noplaylist": True, "logger": QuietLogger()})
-            with yt_dlp.YoutubeDL(opts) as ydl:
+            with YDL(opts) as ydl:
                 info = ydl.extract_info(job.url, download=False)
             url = info.get("thumbnail") or ((info.get("thumbnails") or [{}])[-1].get("url"))
             title = info.get("title") or title

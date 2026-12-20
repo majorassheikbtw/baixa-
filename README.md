@@ -22,10 +22,22 @@ O Spotify não libera o áudio (DRM). O Baixaí lê título, artista, álbum e c
 login), procura a mesma faixa no YouTube Music conferindo a duração e salva o arquivo com as tags
 e a capa do Spotify. Funciona com música, álbum, playlist e "mais tocadas" do artista.
 
-### Login (cookies)
-Instagram, conteúdo privado/+18 e o "confirme que não é um robô" do YouTube pedem login.
-Em Configurações → Login via cookies, escolha o navegador onde você está logado (o Firefox é o
-mais confiável) ou um arquivo `cookies.txt`.
+### YouTube pedindo login ("confirme que você não é um robô")
+Quando a mesma conexão baixa muitos vídeos, o YouTube passa a exigir uma conta logada. Em
+Configurações → Conta do YouTube (ou no botão **Entrar no YouTube** que aparece junto do erro), o
+Baixaí abre uma janela de login do Google. Depois que você entra, ele guarda só os cookies do
+YouTube em `%APPDATA%\Baixai\youtube-cookies.txt`, fecha a janela e tenta de novo os downloads que
+tinham falhado. O acesso fica só neste PC; "Sair" apaga tudo. Dá pra usar uma conta secundária.
+Basta entrar uma vez: os próximos downloads usam esse login sozinhos.
+
+O bloqueio é por conexão, não pelo programa. Operadoras que dividem o mesmo IP entre muitos
+clientes (CGNAT, comum em internet móvel e fibra no Brasil) caem nele com mais frequência. Sem
+login, só outra conexão resolve.
+
+### Outros sites (cookies)
+Instagram e conteúdo privado/+18 pedem login. Em Configurações → Outros sites, escolha o navegador
+onde você está logado (o Firefox é o mais confiável; no Windows, Chrome, Edge e Brave costumam
+bloquear a leitura) ou um arquivo `cookies.txt`.
 
 ## Publicar atualizações
 O app procura versões novas em
@@ -51,7 +63,7 @@ Os motores (yt-dlp e gallery-dl) se atualizam à parte, em Configurações → M
 
 ## Estrutura
 - `app.py` — janela (pywebview) e a ponte com a interface
-- `core/` — análise de links, fila de downloads, Spotify, conversão (ffmpeg), atualizador
+- `core/` — análise de links, fila de downloads, Spotify, conversão (ffmpeg), login do YouTube, atualizador
 - `ui/` — interface (HTML/CSS/JS)
 - `tools/make_release.py` — empacota uma versão nova
 - Configurações e histórico ficam em `%APPDATA%\Baixai`

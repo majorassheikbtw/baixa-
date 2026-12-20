@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))  # core/__init__.py põe a pasta bin do pacote no 
 
 import webview  # noqa: E402
 
-from core import media, updater  # noqa: E402
+from core import media, updater, ytlogin  # noqa: E402
 from core.analyze import analyze, analyze_images  # noqa: E402
 from core.jobs import JobManager, cleanup_work_dirs  # noqa: E402
 from core.settings import APP_DIR, Settings  # noqa: E402
@@ -62,8 +62,10 @@ class Api:
         self._settings = Settings()
         cleanup_work_dirs(self._settings["out_dir"])
         updater.cleanup_leftovers()
+        ytlogin.cleanup_temp(0)
         self._jobs = JobManager(self._settings)
         self._updater = updater.Updater(self._settings)
+        self._yt = ytlogin.LoginFlow()
         self._window = None
 
     # ---------------------------------------------------------------- estado
@@ -157,6 +159,28 @@ class Api:
         except Exception:
             return ""
 
+    # ------------------------------------------------------- conta do YouTube
+    def youtube_status(self):
+        return self._yt.snapshot()
+
+    def youtube_login(self):
+        def create(url):
+            # sem js_api: a página do Google não enxerga nenhuma função do Baixaí
+            return webview.create_window(
+                "Entrar no YouTube — Baixaí", url, width=520, height=760, min_size=(420, 560),
+                background_color="#ffffff")
+        ok = self._yt.start(create, _style_window)
+        return {"ok": ok, **self._yt.snapshot()}
+
+    def youtube_logout(self):
+        ytlogin.logout()
+        self._yt.state, self._yt.message = "idle", ""
+        try:
+            self._window.clear_cookies()  # sessão guardada na janela de login (o app não usa cookies)
+        except Exception:
+            pass
+        return self._yt.snapshot()
+
     # -------------------------------------------------- atualização do app
     def check_update(self):
         return updater.check(self._settings.snapshot())
@@ -207,7 +231,7 @@ def _style_window(window):
     try:
         hwnd = window.native.Handle.ToInt64()
     except Exception:
-        hwnd = ctypes.windll.user32.FindWindowW(None, APP_NAME)
+        hwnd = ctypes.windll.user32.FindWindowW(None, window.title or APP_NAME)
     if not hwnd:
         return
     dwm = ctypes.windll.dwmapi
